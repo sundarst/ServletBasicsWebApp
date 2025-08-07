@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>ServletCrud</title>
+<link href="style.css" rel="stylesheet">
+  <style>
+        body { font-family: Arial; }
+        .container { width: 400px; margin: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body onload="viewUser()">
+<div class="container">
+
+<form id="userForm">
+<label>Name</label>
+<input type="text" id ="name" placeholder="Enter Name">
+<label>Place</label>
+<input type="text" id="place" placeholder="Enter Place">
+<button type="button" onclick="addUser()">Submit</button>
+</form>
+</div>
+<table id="table">
+<thead>
+<tr>
+<th>Id</th>
+<th>Name</th>
+<th>Place</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<script>
+//get data
+async function viewUser()
+{
+	//const table = document.getElementById("table");
+const tableBody = document.querySelector("#tableBody");
+tableBody.innerHTML="";
+
+	try
+	{
+		const response= await fetch("JdbcConnection");
+		if(!response.ok) throw new Error("Failed to fetch");
+		const data = await response.json();
+		data.forEach(user=>{
+			const createTr=document.createElement("tr");
+			createTr.className="rows";
+		    createTr.innerHTML=`			
+					<td>${user.id}</td>
+				    <td>${user.name}</td>
+				    <td>${user.place}</td>
+				    <td><button onclick="deleteUser(${user.id})">Delete</button></td>`;
+		   
+		    
+			tableBody.appendChild(createTr);
+		});
+		
+	}catch(error)
+	{
+		console.log("Error fetching....");
+		tableBody.innerHTML = `<tr><td colspan="4">Error Fetching users</td></tr>`;
+	}
+
+
+	
+}
+
+
+
+// post data
+async function addUser()
+{
+	const name = document.getElementById("name").value.trim();
+	const place = document.getElementById("place").value.trim();
+	
+	const userData= {
+		name:name,
+		place:place
+	};
+	
+	try{
+		const response= await fetch('JdbcConnection',{
+		method:'POST',
+		headers:{
+			'Content-Type':'application/json'
+		},
+		body:JSON.stringify(userData)
+			
+		});
+		if(response.ok)
+			{	viewUser();
+				console.log("User add sucessfully");
+				document.getElementById("name").value="";
+				document.getElementById("place").value="";
+			
+			}
+		else
+		{
+			console.error("Failed to add user status",response.status);
+		}
+	}
+	catch(error)
+	{
+		console.error("Error",error);
+	}
+	
+}
+// delete use
+async function deleteUser(userId)
+{
+	try{
+		const response = await fetch(`JdbcConnection?id=${userId}`,{
+		method:"DELETE"
+		})
+		if(response.ok)
+			{
+				console.log("Delete Sucessfull");
+				viewUser();
+			}
+		else
+			{
+				console.log("No data is delete");
+			}
+	}catch(error)
+	{
+		console.log("Error in deleteing.....")
+	}
+}</script>
+</body>
+</html>
